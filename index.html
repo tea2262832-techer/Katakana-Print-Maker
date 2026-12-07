@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>カタカナ書き取りプリント作成Webアプリ</title>
+  <style>
+    /* ==========================================================================
+       1. デザイン変数・基本リセット
+       ========================================================================== */
+    :root {
+      --font-ui: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      --font-worksheet: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --secondary: #0d9488;
+      --secondary-hover: #0f766e;
+      --secondary-light: #f0fdfa;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --border-color: #cbd5e1;
+      --border-light: #e2e8f0;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-paper: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ==========================================================================
+       2. 画面遷移・ヘッダー・共通UIコンポーネント
+       ========================================================================== */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      color: #ffffff;
+      padding: 10px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .app-header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .app-title {
+      font-size: 1.18rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .app-badge {
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+    }
+
+    /* タブナビゲーション */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #e2e8f0;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-bottom: -2px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: #f1f5f9;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      background: #ffffff;
+      border-color: var(--border-color);
+      border-bottom: 2px solid #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* ボタン共通スタイル */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--secondary);
+      color: #ffffff;
+    }
+    .btn-secondary:hover {
+      background-color: var(--secondary-hover);
+    }
+
+    .btn-outline {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+    .btn-outline:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger-outline:hover {
+      background-color: var(--danger-light);
+      border-color: var(--danger);
+    }
+
+    .btn-lg {
+      padding: 10px 22px;
+      font-size: 1rem;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    /* カードレイアウト */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-light);
+      padding: 16px 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.9rem;
+    }
+
+    /* ==========================================================================
+       3. メニュー画面：問題入力フォーム（①〜⑩・2列コンパクトレイアウト）
+       ========================================================================== */
+    .top-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      margin-bottom: 12px;
+    }
+
+    .title-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .title-input-group label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .title-input-group input {
+      flex: 1;
+      max-width: 300px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .question-grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 18px;
+    }
+
+    @media (max-width: 760px) {
+      .question-grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .question-col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .question-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 60px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .question-row:focus-within {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .q-num {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+      text-align: center;
+    }
+
+    .q-input {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .q-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .q-count-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 5px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .q-count-badge.has-value {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .create-print-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 2px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .summary-info {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       4. メニュー画面：ストックタブ（エクセル風シート & ページネーション）
+       ========================================================================== */
+    .stock-tab-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .stock-tab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .excel-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .excel-sheet-wrap {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.88rem;
+    }
+
+    .excel-table th {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-bottom: 1px solid #94a3b8;
+      border-right: 1px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .excel-table th:first-child {
+      width: 64px;
+    }
+
+    .excel-table th:last-child {
+      border-right: none;
+    }
+
+    .excel-table td {
+      border-bottom: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      padding: 0;
+      height: 30px;
+    }
+
+    .excel-table td:last-child {
+      border-right: none;
+    }
+
+    .excel-row-num {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+      text-align: center;
+      font-size: 0.82rem;
+      user-select: none;
+    }
+
+    .excel-cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: transparent;
+      color: var(--text-main);
+    }
+
+    .excel-cell-input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      background: #eff6ff;
+    }
+
+    .excel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stock-list-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stock-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stock-count-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: var(--secondary-light);
+      color: var(--secondary);
+      border: 1px solid #99f6e4;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .stock-list-container {
+      height: 295px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: flex-start;
+    }
+
+    .stock-empty-msg {
+      width: 100%;
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .stock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .stock-chip-idx {
+      font-size: 0.7rem;
+      color: #94a3b8;
+    }
+
+    .stock-chip-len {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .stock-chip-del {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+
+    .stock-chip-del:hover {
+      color: var(--danger);
+      background: var(--danger-light);
+    }
+
+    .backup-section {
+      padding-top: 8px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .backup-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .backup-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      border-radius: 7px;
+    }
+
+    /* カードレイアウト */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .menu-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-light);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    /* ==========================================================================
+       3. メニュー画面：問題入力フォーム（①〜⑩）
+       ========================================================================== */
+    .title-setting-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      margin-bottom: 14px;
+    }
+
+    .title-setting-row label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .title-setting-row input {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .question-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .question-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1.1fr 64px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .question-row:focus-within {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    @media (max-width: 560px) {
+      .question-row {
+        grid-template-columns: 32px 1fr;
+        gap: 6px;
+      }
+      .q-preview-wrap {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .q-num {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      text-align: center;
+    }
+
+    .q-input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .q-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .q-hiragana-preview {
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px dashed var(--border-color);
+      padding: 6px 10px;
+      border-radius: 7px;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .q-hiragana-preview.empty {
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+
+    .q-count-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .q-count-badge.has-value {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .create-print-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 2px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-info {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       4. メニュー画面：単語ストック管理
+       ========================================================================== */
+    .stock-register-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stock-textarea {
+      width: 100%;
+      min-height: 84px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: vertical;
+    }
+
+    .stock-textarea:focus {
+      outline: none;
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+    }
+
+    .stock-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stock-count-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--secondary-light);
+      color: var(--secondary);
+      border: 1px solid #99f6e4;
+    }
+
+    .stock-list-container {
+      max-height: 330px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-content: flex-start;
+    }
+
+    .stock-empty-msg {
+      width: 100%;
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .stock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .stock-chip-len {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .stock-chip-del {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+
+    .stock-chip-del:hover {
+      color: var(--danger);
+      background: var(--danger-light);
+    }
+
+    .backup-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .backup-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .backup-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       5. ストック選択モーダル・確認モーダル・トースト通知
+       ========================================================================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 640px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-box.modal-sm {
+      max-width: 420px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-light);
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 8px;
+    }
+
+    .select-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      user-select: none;
+      transition: all 0.12s;
+    }
+
+    .select-item:hover {
+      background: #f8fafc;
+    }
+
+    .select-item.checked {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .select-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      z-index: 2000;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       6. プリント画面（A4横向きプレビュー & 印刷レイアウト）
+       ========================================================================== */
+    .print-toolbar {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .print-toolbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .print-toolbar-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .print-toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .print-preview-stage {
+      background: #475569;
+      padding: 28px 16px 48px;
+      min-height: calc(100vh - 58px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: auto;
+    }
+
+    /* A4横向き（297mm × 210mm）用紙コンテナ：右から左へ流れる縦書き構成 */
+    .a4-landscape-sheet {
+      width: 297mm;
+      height: 210mm;
+      padding: 10mm;
+      background: #ffffff;
+      color: #000000;
+      box-shadow: var(--shadow-paper);
+      font-family: var(--font-worksheet);
+      display: flex;
+      flex-direction: row-reverse; /* 右端にタイトル・なまえ、その左に問題列を配置 */
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 4mm;
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    /* プリント内ヘッダー（右端配置・縦書きタイトル・なまえ欄） */
+    .sheet-header {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      border-left: 2px solid #1e293b;
+      padding-left: 3.5mm;
+      width: 18mm;
+      flex-shrink: 0;
+    }
+
+    .sheet-title {
+      font-size: 16pt;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+
+    .sheet-meta {
+      display: flex;
+      align-items: center;
+    }
+
+    .name-box {
+      display: flex;
+      align-items: center;
+      border-left: 1.5px solid #1e293b;
+      height: 62mm;
+      padding-left: 1.5mm;
+    }
+
+    .name-label {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: 0.15em;
+    }
+
+    /* 問題エリア（右から左へ列を並べる・中央の仕切り線なし） */
+    .sheet-body {
+      flex: 1;
+      display: flex;
+      flex-direction: row-reverse; /* 右から左へ問題を流す */
+      justify-content: space-around;
+      align-items: stretch;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* 1列分のコンテナ（2問上下配置 または 長い単語1問単独配置） */
+    .sheet-column-group {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      padding: 1mm 0;
+    }
+
+    /* 真ん中を超える長い単語（1列1問）の場合も上段の問題番号に高さを揃える */
+    .sheet-column-group.single-item {
+      justify-content: flex-start;
+    }
+
+    /* 各問題ブロック（縦書き：上部に番号、下に右からお題・左にマス目） */
+    .sheet-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+    }
+
+    /* 2段構成のとき、上段・下段それぞれの基準高さを揃えて縦位置を安定させる */
+    .sheet-column-group.double-item .sheet-col {
+      height: 91mm;
+    }
+
+    .sheet-q-num {
+      height: 7.5mm;
+      line-height: 7.5mm;
+      font-size: 12.5pt;
+      font-weight: 700;
+      text-align: center;
+      flex-shrink: 0;
+      color: #0f172a;
+      margin-bottom: 1.5mm;
+    }
+
+    /* 縦書きコンテンツ領域（右：お題のひらがな、左：カタカナ書き取りマス目） */
+    .sheet-col-main {
+      display: flex;
+      flex-direction: row-reverse; /* 右にお題、左にマス目を配置 */
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2.5mm;
+    }
+
+    /* カタカナ書き取り用マス目（縦に連なる固定サイズの正方形マス） */
+    .katakana-grid {
+      display: flex;
+      flex-direction: column;
+      border-top: 1.6px solid #1e293b;
+      border-left: 1.6px solid #1e293b;
+      border-right: 1.6px solid #1e293b;
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .katakana-cell {
+      width: 20mm;
+      height: 20mm;
+      position: relative;
+      border-bottom: 1.6px solid #1e293b;
+      box-sizing: border-box;
+    }
+
+    /* マス内側の点線十字リーダー（縦・横の中心線） */
+    .katakana-cell::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed #94a3b8;
+      transform: translateY(-0.5px);
+      pointer-events: none;
+    }
+
+    .katakana-cell::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed #94a3b8;
+      transform: translateX(-0.5px);
+      pointer-events: none;
+    }
+
+    /* お題のひらがな（縦書き・マス目の右横に配置） */
+    .sheet-prompt {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 22pt;
+      font-weight: 600;
+      color: #0f172a;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      line-height: 1.15;
+      padding-top: 1mm;
+    }
+
+    /* ==========================================================================
+       7. 印刷専用スタイル（@page & @media print）
+       ========================================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 297mm !important;
+        height: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* 印刷に不要なUIをすべて非表示 */
+      .no-print,
+      .app-header,
+      #screen-menu,
+      .print-toolbar,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      #screen-print {
+        display: block !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .print-preview-stage {
+        width: 297mm !important;
+        height: 210mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        min-height: auto !important;
+        display: block !important;
+        overflow: hidden !important;
+      }
+
+      /* 画面プレビューと同一の297mm × 210mm（余白10mm）でズレなく出力 */
+      .a4-landscape-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+        padding: 10mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       画面1：メニュー画面（問題設定・ストック管理）
+       ======================================================================== -->
+  <div id="screen-menu" class="screen active">
+    <header class="app-header">
+      <div class="app-header-inner">
+        <div class="app-title">
+          <span>✏️ カタカナ書き取りプリント作成</span>
+          <span class="app-badge">A4横向き・縦書き対応</span>
+        </div>
+        <button type="button" id="btn-top-to-print" class="btn btn-outline btn-sm">
+          🖨️ プリント画面へ進む →
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- タブ切り替えバー -->
+      <nav class="tab-bar" role="tablist" aria-label="メニュー切り替え">
+        <button type="button" id="tab-btn-questions" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-panel-questions">
+          📝 問題設定
+        </button>
+        <button type="button" id="tab-btn-stock" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-panel-stock">
+          📚 ストック管理（<span id="tab-stock-count">0</span>語）
+        </button>
+      </nav>
+
+      <!-- タブ1：問題設定（平仮名入力・2列コンパクトレイアウト） -->
+      <section id="tab-panel-questions" class="tab-panel active card" role="tabpanel" aria-labelledby="tab-btn-questions">
+        <div class="top-controls-bar">
+          <div class="title-input-group">
+            <label for="input-sheet-title">プリント題名：</label>
+            <input type="text" id="input-sheet-title" value="カタカナのれんしゅう" maxlength="30" placeholder="例：カタカナのれんしゅう">
+          </div>
+          <div class="quick-actions">
+            <button type="button" id="btn-random-10" class="btn btn-secondary btn-sm">
+              🎲 ストックからランダム10問
+            </button>
+            <button type="button" id="btn-open-select-modal" class="btn btn-outline btn-sm">
+              ☑️ ストックから選んでセット
+            </button>
+            <button type="button" id="btn-clear-questions" class="btn btn-outline btn-sm">
+              入力をクリア
+            </button>
+          </div>
+        </div>
+
+        <div id="question-list" class="question-grid-2col">
+          <!-- JSで①〜⑤（左列）、⑥〜⑩（右列）の平仮名入力フォームを生成 -->
+        </div>
+
+        <div class="create-print-footer">
+          <div id="question-summary" class="summary-info">
+            入力済み：0 / 10問（最大文字数：0文字）
+          </div>
+          <button type="button" id="btn-create-print" class="btn btn-primary btn-lg">
+            🖨️ プリントを作成（A4横プレビュー）
+          </button>
+        </div>
+      </section>
+
+      <!-- タブ2：ストック管理（エクセル風シート入力 & 1ページ100語ページネーション） -->
+      <section id="tab-panel-stock" class="tab-panel card" role="tabpanel" aria-labelledby="tab-btn-stock">
+        <div class="stock-tab-grid">
+          <!-- 左側：エクセル風一括登録シート -->
+          <div class="excel-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.9rem; font-weight: 700;">📋 問題一括登録シート</span>
+              <span style="font-size: 0.74rem; color: var(--text-muted);">B列にコピペで自動で行が増えます</span>
+            </div>
+            <div class="excel-sheet-wrap" id="excel-sheet-wrap">
+              <table class="excel-table" aria-label="単語一括登録シート">
+                <thead>
+                  <tr>
+                    <th>A (番号)</th>
+                    <th>B (言葉)</th>
+                  </tr>
+                </thead>
+                <tbody id="excel-sheet-body">
+                  <!-- JSでエクセル風行を生成 -->
+                </tbody>
+              </table>
+            </div>
+            <div class="excel-actions">
+              <div style="display: flex; gap: 6px;">
+                <button type="button" id="btn-excel-add-rows" class="btn btn-outline btn-sm">＋5行追加</button>
+                <button type="button" id="btn-excel-clear" class="btn btn-outline btn-sm">シートクリア</button>
+              </div>
+              <button type="button" id="btn-add-stock" class="btn btn-secondary btn-sm">
+                ＋ ストックに登録
+              </button>
+            </div>
+          </div>
+
+          <!-- 右側：登録済みストック一覧（1ページ100語表示）＆バックアップ -->
+          <div class="stock-list-panel">
+            <div class="stock-toolbar">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 0.9rem; font-weight: 700;">登録済み一覧</span>
+                <span id="stock-count-badge" class="stock-count-pill">合計 0語</span>
+              </div>
+              <div class="pagination-bar">
+                <button type="button" id="btn-stock-prev-page" class="btn btn-outline btn-sm">◀ 前へ</button>
+                <span id="stock-page-info">1 / 1 ページ</span>
+                <button type="button" id="btn-stock-next-page" class="btn btn-outline btn-sm">次へ ▶</button>
+              </div>
+            </div>
+
+            <div id="stock-list" class="stock-list-container">
+              <!-- JSで1ページ100語ずつストック一覧を描画 -->
+            </div>
+
+            <div class="backup-section">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="backup-label">💾 バックアップ：</span>
+                <div class="backup-buttons">
+                  <button type="button" id="btn-export-stock" class="btn btn-outline btn-sm">
+                    ⬇️ 書き出し (JSON)
+                  </button>
+                  <button type="button" id="btn-import-stock" class="btn btn-outline btn-sm">
+                    ⬆️ 復元・読み込み
+                  </button>
+                  <input type="file" id="file-import-input" accept=".json,.txt,.csv" style="display: none;">
+                </div>
+              </div>
+              <button type="button" id="btn-clear-all-stock" class="btn btn-danger-outline btn-sm">
+                🗑️ 全消去
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       画面2：プリント画面（A4横向き印刷プレビュー・印刷実行）
+       ======================================================================== -->
+  <div id="screen-print" class="screen">
+    <div class="print-toolbar no-print">
+      <div class="print-toolbar-inner">
+        <div class="print-toolbar-info">
+          <button type="button" id="btn-back-to-menu" class="btn btn-outline btn-sm">
+            ← メニューに戻る
+          </button>
+          <span id="print-layout-status">A4横向き（297mm × 210mm）自動調整済み</span>
+        </div>
+        <div class="print-toolbar-actions">
+          <button type="button" id="btn-shuffle-on-print" class="btn btn-secondary btn-sm">
+            🎲 別パターン（ランダム10問）
+          </button>
+          <button type="button" id="btn-execute-print" class="btn btn-primary">
+            🖨️ このプリントを印刷する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="print-preview-stage">
+      <article id="a4-sheet" class="a4-landscape-sheet" aria-label="A4横向きカタカナ書き取りプリント">
+        <header class="sheet-header">
+          <h1 id="sheet-title-display" class="sheet-title">カタカナのれんしゅう</h1>
+          <div class="sheet-meta">
+            <div class="name-box">
+              <span class="name-label">なまえ</span>
+            </div>
+          </div>
+        </header>
+
+        <div id="sheet-body" class="sheet-body">
+          <!-- JSで右から左へ問題列を動的生成（7文字以下は上下2段、8文字以上は1列1問） -->
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       モーダル1：ストックから任意の10問を選択
+       ======================================================================== -->
+  <div id="modal-select" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-select-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-select-title" class="modal-title">☑️ ストックから単語を選択（最大10問）</h3>
+        <button type="button" id="btn-close-select-modal" class="btn btn-outline btn-sm">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
+          <span id="select-counter" style="font-size: 0.9rem; font-weight: 700; color: var(--primary);">
+            選択中：0 / 10単語
+          </span>
+          <button type="button" id="btn-uncheck-all" class="btn btn-outline btn-sm">選択をすべて解除</button>
+        </div>
+        <div id="select-stock-grid" class="select-grid">
+          <!-- JSでチェックボックス一覧を描画 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">選んだ単語が①から順にセットされます</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="btn-cancel-select" class="btn btn-outline">キャンセル</button>
+          <button type="button" id="btn-apply-select" class="btn btn-primary">問題にセットする</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       モーダル2：確認ダイアログ（alert / confirm代替）
+       ======================================================================== -->
+  <div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-confirm-title" class="modal-title">確認</h3>
+      </div>
+      <div class="modal-body">
+        <p id="modal-confirm-message" style="font-size: 0.95rem; line-height: 1.6;"></p>
+      </div>
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-outline">キャンセル</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger-outline">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * カタカナ書き取りプリント作成Webアプリ メインスクリプト
+     * - 外部ライブラリ不使用・単一HTML完結
+     * - localStorageによるストック永続化・JSON/CSV/TXTバックアップ対応
+     * - A4横向き（297mm × 210mm）縦書き・固定マス自動段組みエンジン搭載
+     */
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. 定数・初期サンプルデータ・アプリケーション状態
+         ====================================================================== */
+      const STORAGE_KEY_STOCK = 'katakana_worksheet_stock_v1';
+      const STORAGE_KEY_QUESTIONS = 'katakana_worksheet_questions_v1';
+      const STORAGE_KEY_TITLE = 'katakana_worksheet_title_v1';
+      const WORDS_PER_PAGE = 100;
+      const INITIAL_EXCEL_ROWS = 10;
+      const QUESTION_COUNT = 10;
+      const CIRCLED_NUMBERS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+
+      // 公開用：初期ストックは空に設定
+      const INITIAL_SAMPLE_STOCK = [];
+
+      const state = {
+        sheetTitle: 'カタカナのれんしゅう',
+        questions: Array(QUESTION_COUNT).fill(''),
+        stock: [],
+        stockPage: 1,
+        excelRows: Array(INITIAL_EXCEL_ROWS).fill(''),
+        selectedForModal: new Set(),
+        confirmCallback: null
+      };
+
+      /* ======================================================================
+         2. 文字変換・正規化ユーティリティ
+         ====================================================================== */
+      const HALFWIDTH_KATAKANA_MAP = {
+        'ｶﾞ': 'ガ', 'ｷﾞ': 'ギ', 'ｸﾞ': 'グ', 'ｹﾞ': 'ゲ', 'ｺﾞ': 'ゴ',
+        'ｻﾞ': 'ザ', 'ｼﾞ': 'ジ', 'ｽﾞ': 'ズ', 'ｾﾞ': 'ゼ', 'ｿﾞ': 'ゾ',
+        'ﾀﾞ': 'ダ', 'ﾁﾞ': 'ヂ', 'ﾂﾞ': 'ヅ', 'ﾃﾞ': 'デ', 'ﾄﾞ': 'ド',
+        'ﾊﾞ': 'バ', 'ﾋﾞ': 'ビ', 'ﾌﾞ': 'ブ', 'ﾍﾞ': 'ベ', 'ﾎﾞ': 'ボ',
+        'ﾊﾟ': 'パ', 'ﾋﾟ': 'ピ', 'ﾌﾟ': 'プ', 'ﾍﾟ': 'ペ', 'ﾎﾟ': 'ポ',
+        'ｳﾞ': 'ヴ', 'ﾜﾞ': 'ヷ', 'ｦﾞ': 'ヺ',
+        'ｱ': 'ア', 'ｲ': 'イ', 'ｳ': 'ウ', 'ｴ': 'エ', 'ｵ': 'オ',
+        'ｶ': 'カ', 'ｷ': 'キ', 'ｸ': 'ク', 'ｹ': 'ケ', 'ｺ': 'コ',
+        'ｻ': 'サ', 'ｼ': 'シ', 'ｽ': 'ス', 'ｾ': 'セ', 'ｿ': 'ソ',
+        'ﾀ': 'タ', 'ﾁ': 'チ', 'ﾂ': 'ツ', 'ﾃ': 'テ', 'ﾄ': 'ト',
+        'ﾅ': 'ナ', 'ﾆ': 'ニ', 'ﾇ': 'ヌ', 'ﾈ': 'ネ', 'ﾉ': 'ノ',
+        'ﾊ': 'ハ', 'ﾋ': 'ヒ', 'ﾌ': 'フ', 'ﾍ': 'ヘ', 'ﾎ': 'ホ',
+        'ﾏ': 'マ', 'ﾐ': 'ミ', 'ﾑ': 'ム', 'ﾒ': 'メ', 'ﾓ': 'モ',
+        'ﾔ': 'ヤ', 'ﾕ': 'ユ', 'ﾖ': 'ヨ',
+        'ﾗ': 'ラ', 'ﾘ': 'リ', 'ﾙ': 'ル', 'ﾚ': 'レ', 'ﾛ': 'ロ',
+        'ﾜ': 'ワ', 'ｦ': 'ヲ', 'ﾝ': 'ン',
+        'ｧ': 'ァ', 'ｨ': 'ィ', 'ｩ': 'ゥ', 'ｪ': 'ェ', 'ｫ': 'ォ',
+        'ｯ': 'ッ', 'ｬ': 'ャ', 'ｭ': 'ュ', 'ｮ': 'ョ',
+        'ｰ': 'ー'
+      };
+
+      function normalizeToFullKatakana(str) {
+        if (!str) return '';
+        let s = String(str).trim();
+        // 半角カタカナを全角カタカナへ変換
+        s = s.replace(/([ｦ-ﾟ][ﾞﾟ]?)/g, (m) => HALFWIDTH_KATAKANA_MAP[m] || m);
+        // ひらがな（ぁ〜ゖ）をカタカナ（ァ〜ヶ）へ変換
+        s = s.replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+        // 空白や記号を除去し、全角カタカナ・長音符「ー」を保持
+        s = s.replace(/[\s\u3000]/g, '');
+        return s;
+      }
+
+      /**
+       * カタカナ入力を問題文（お題）用の「ひらがな」に変換する
+       * - 長音符「ー」はそのまま「ー」として維持
+       * - ヴは「ゔ」に変換
+       */
+      function convertToHiraganaPrompt(str) {
+        if (!str) return '';
+        let s = normalizeToFullKatakana(str);
+        s = s.replace(/[\u30A1-\u30F6]/g, (ch) => {
+          return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+        });
+        return s;
+      }
+
+      function getCharLength(str) {
+        return Array.from(str || '').length;
+      }
+
+      /* ======================================================================
+         3. データ永続化（localStorage）
+         ====================================================================== */
+      function loadFromStorage() {
+        try {
+          const savedStock = localStorage.getItem(STORAGE_KEY_STOCK);
+          if (savedStock) {
+            const parsed = JSON.parse(savedStock);
+            if (Array.isArray(parsed)) {
+              state.stock = parsed.map((w) => convertToHiraganaPrompt(w)).filter(Boolean);
+            } else {
+              state.stock = [];
+            }
+          } else {
+            state.stock = [];
+          }
+
+          const savedQuestions = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+          if (savedQuestions) {
+            const parsedQ = JSON.parse(savedQuestions);
+            if (Array.isArray(parsedQ)) {
+              for (let i = 0; i < QUESTION_COUNT; i++) {
+                state.questions[i] = typeof parsedQ[i] === 'string' ? convertToHiraganaPrompt(parsedQ[i]) : '';
+              }
+            }
+          } else {
+            state.questions = Array(QUESTION_COUNT).fill('');
+          }
+
+          const savedTitle = localStorage.getItem(STORAGE_KEY_TITLE);
+          if (savedTitle !== null) {
+            state.sheetTitle = savedTitle;
+          }
+          document.getElementById('input-sheet-title').value = state.sheetTitle;
+        } catch (err) {
+          console.error('Storage load error:', err);
+          state.stock = [];
+          state.questions = Array(QUESTION_COUNT).fill('');
+        }
+      }
+
+      function saveStockToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(state.stock));
+        } catch (err) {
+          console.error('Stock save error:', err);
+        }
+      }
+
+      function saveQuestionsToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(state.questions));
+          localStorage.setItem(STORAGE_KEY_TITLE, state.sheetTitle);
+        } catch (err) {
+          console.error('Questions save error:', err);
+        }
+      }
+
+      /* ======================================================================
+         4. UI通知・確認モーダル制御
+         ====================================================================== */
+      let toastTimer = null;
+      function showToast(message) {
+        const toastEl = document.getElementById('toast');
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2800);
+      }
+
+      function showConfirmModal(title, message, onConfirm) {
+        document.getElementById('modal-confirm-title').textContent = title;
+        document.getElementById('modal-confirm-message').textContent = message;
+        state.confirmCallback = onConfirm;
+        document.getElementById('modal-confirm').classList.add('open');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('modal-confirm').classList.remove('open');
+        state.confirmCallback = null;
+      }
+
+      /* ======================================================================
+         5. メニュー画面：問題入力フォーム（①〜⑩・平仮名のみ2列配置）描画・更新
+         ====================================================================== */
+      function renderQuestionInputs() {
+        const container = document.getElementById('question-list');
+        container.innerHTML = '';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'question-col-stack';
+        const rightCol = document.createElement('div');
+        rightCol.className = 'question-col-stack';
+
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          const row = document.createElement('div');
+          row.className = 'question-row';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'q-num';
+          numSpan.textContent = CIRCLED_NUMBERS[i];
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'q-input';
+          input.placeholder = `ひらがなで入力（例：あいすくりーむ）`;
+          input.value = state.questions[i] || '';
+          input.maxLength = 15;
+          input.setAttribute('aria-label', `問題${CIRCLED_NUMBERS[i]}の単語`);
+
+          const countBadge = document.createElement('span');
+          countBadge.className = 'q-count-badge';
+
+          const updateRowBadge = (val) => {
+            const prompt = convertToHiraganaPrompt(val);
+            const len = getCharLength(prompt);
+            if (len > 0) {
+              countBadge.textContent = `${len}マス`;
+              countBadge.classList.add('has-value');
+            } else {
+              countBadge.textContent = '0マス';
+              countBadge.classList.remove('has-value');
+            }
+          };
+
+          updateRowBadge(input.value);
+
+          input.addEventListener('input', (e) => {
+            state.questions[i] = e.target.value;
+            updateRowBadge(e.target.value);
+            updateQuestionSummary();
+            saveQuestionsToStorage();
+          });
+
+          input.addEventListener('blur', (e) => {
+            const hira = convertToHiraganaPrompt(e.target.value);
+            state.questions[i] = hira;
+            e.target.value = hira;
+            updateRowBadge(hira);
+            updateQuestionSummary();
+            saveQuestionsToStorage();
+          });
+
+          row.appendChild(numSpan);
+          row.appendChild(input);
+          row.appendChild(countBadge);
+
+          if (i < 5) {
+            leftCol.appendChild(row);
+          } else {
+            rightCol.appendChild(row);
+          }
+        }
+
+        container.appendChild(leftCol);
+        container.appendChild(rightCol);
+        updateQuestionSummary();
+      }
+
+      function updateQuestionSummary() {
+        let filledCount = 0;
+        let maxLen = 0;
+        state.questions.forEach((q) => {
+          const len = getCharLength(convertToHiraganaPrompt(q));
+          if (len > 0) {
+            filledCount++;
+            if (len > maxLen) maxLen = len;
+          }
+        });
+        const summaryEl = document.getElementById('question-summary');
+        summaryEl.textContent = `入力済み：${filledCount} / ${QUESTION_COUNT}問（最大文字数：${maxLen}文字）`;
+      }
+
+      /* ======================================================================
+         6. メニュー画面：エクセル風シート＆単語ストック管理（1ページ100語表示）
+         ====================================================================== */
+      function renderExcelSheet(focusIndex = -1) {
+        const tbody = document.getElementById('excel-sheet-body');
+        tbody.innerHTML = '';
+
+        state.excelRows.forEach((val, rowIndex) => {
+          const tr = document.createElement('tr');
+
+          const tdNum = document.createElement('td');
+          tdNum.className = 'excel-row-num';
+          tdNum.textContent = String(rowIndex + 1);
+
+          const tdWord = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'excel-cell-input';
+          input.value = val;
+          input.placeholder = rowIndex === 0 ? 'ここに貼り付け or 入力' : '';
+          input.setAttribute('aria-label', `${rowIndex + 1}行目の言葉`);
+
+          input.addEventListener('input', (e) => {
+            state.excelRows[rowIndex] = e.target.value;
+          });
+
+          // Enterキーで次の行へ移動（最終行なら自動で1行追加）
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (rowIndex + 1 >= state.excelRows.length) {
+                state.excelRows.push('');
+                renderExcelSheet(rowIndex + 1);
+              } else {
+                const inputs = tbody.querySelectorAll('.excel-cell-input');
+                if (inputs[rowIndex + 1]) inputs[rowIndex + 1].focus();
+              }
+            }
+          });
+
+          // Excelやメモ帳からの複数行コピペを検知し、必要分セルを自動拡張して展開
+          input.addEventListener('paste', (e) => {
+            const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+            if (!pastedText) return;
+
+            const lines = pastedText
+              .split(/\r?\n/)
+              .map((line) => {
+                // ExcelでA列・B列の2列ごとコピーされた場合は2列目（タブ区切り右側）を採用
+                const cols = line.split('\t');
+                return (cols.length > 1 ? cols[1] : cols[0]).trim();
+              })
+              .filter(Boolean);
+
+            if (lines.length > 1) {
+              e.preventDefault();
+              const requiredLength = rowIndex + lines.length;
+              while (state.excelRows.length < requiredLength) {
+                state.excelRows.push('');
+              }
+              lines.forEach((word, offset) => {
+                state.excelRows[rowIndex + offset] = word;
+              });
+              // 末尾に1行余白を追加しておく
+              if (state.excelRows[state.excelRows.length - 1] !== '') {
+                state.excelRows.push('');
+              }
+              renderExcelSheet();
+              showToast(`${lines.length}件の言葉をシートに展開しました`);
+            }
+          });
+
+          tdWord.appendChild(input);
+          tr.appendChild(tdNum);
+          tr.appendChild(tdWord);
+          tbody.appendChild(tr);
+
+          if (rowIndex === focusIndex) {
+            setTimeout(() => input.focus(), 0);
+          }
+        });
+      }
+
+      function renderStockList() {
+        const listEl = document.getElementById('stock-list');
+        const badgeEl = document.getElementById('stock-count-badge');
+        const tabCountEl = document.getElementById('tab-stock-count');
+        const pageInfoEl = document.getElementById('stock-page-info');
+        const prevBtn = document.getElementById('btn-stock-prev-page');
+        const nextBtn = document.getElementById('btn-stock-next-page');
+
+        const totalWords = state.stock.length;
+        const totalPages = Math.max(1, Math.ceil(totalWords / WORDS_PER_PAGE));
+        if (state.stockPage > totalPages) state.stockPage = totalPages;
+        if (state.stockPage < 1) state.stockPage = 1;
+
+        badgeEl.textContent = `合計 ${totalWords}語`;
+        tabCountEl.textContent = String(totalWords);
+        pageInfoEl.textContent = `${state.stockPage} / ${totalPages} ページ`;
+        prevBtn.disabled = state.stockPage <= 1;
+        nextBtn.disabled = state.stockPage >= totalPages;
+
+        listEl.innerHTML = '';
+        if (totalWords === 0) {
+          const emptyMsg = document.createElement('div');
+          emptyMsg.className = 'stock-empty-msg';
+          emptyMsg.textContent = '登録されている単語ストックがありません。左のシートから登録してください。';
+          listEl.appendChild(emptyMsg);
+          return;
+        }
+
+        const startIndex = (state.stockPage - 1) * WORDS_PER_PAGE;
+        const endIndex = Math.min(startIndex + WORDS_PER_PAGE, totalWords);
+
+        for (let index = startIndex; index < endIndex; index++) {
+          const word = state.stock[index];
+          const chip = document.createElement('div');
+          chip.className = 'stock-chip';
+
+          const idxSpan = document.createElement('span');
+          idxSpan.className = 'stock-chip-idx';
+          idxSpan.textContent = `${index + 1}.`;
+
+          const textSpan = document.createElement('span');
+          textSpan.textContent = word;
+
+          const lenSpan = document.createElement('span');
+          lenSpan.className = 'stock-chip-len';
+          lenSpan.textContent = `${getCharLength(word)}文字`;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'stock-chip-del';
+          delBtn.title = `「${word}」を削除`;
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => {
+            state.stock.splice(index, 1);
+            saveStockToStorage();
+            renderStockList();
+            showToast(`「${word}」をストックから削除しました`);
+          });
+
+          chip.appendChild(idxSpan);
+          chip.appendChild(textSpan);
+          chip.appendChild(lenSpan);
+          chip.appendChild(delBtn);
+          listEl.appendChild(chip);
+        }
+      }
+
+      function addWordsToStock(rawWords) {
+        if (!Array.isArray(rawWords) || rawWords.length === 0) return 0;
+        const existingSet = new Set(state.stock);
+        let addedCount = 0;
+
+        for (const raw of rawWords) {
+          const normalized = convertToHiraganaPrompt(raw);
+          if (!normalized || getCharLength(normalized) > 15) continue;
+          if (!existingSet.has(normalized)) {
+            existingSet.add(normalized);
+            state.stock.push(normalized);
+            addedCount++;
+          }
+        }
+
+        if (addedCount > 0) {
+          // 追加された最後のページを表示
+          state.stockPage = Math.max(1, Math.ceil(state.stock.length / WORDS_PER_PAGE));
+          saveStockToStorage();
+          renderStockList();
+        }
+        return addedCount;
+      }
+
+      function handleBulkAddStock() {
+        const rawWords = state.excelRows.map((w) => w.trim()).filter(Boolean);
+        if (rawWords.length === 0) {
+          showToast('シートのB列に言葉を入力または貼り付けてください');
+          return;
+        }
+
+        const added = addWordsToStock(rawWords);
+        state.excelRows = Array(INITIAL_EXCEL_ROWS).fill('');
+        renderExcelSheet();
+
+        if (added > 0) {
+          showToast(`${added}語の単語をストックに登録しました`);
+        } else {
+          showToast('新しく登録できる単語がありませんでした（すべて登録済み）');
+        }
+      }
+
+      function exportStockToJson() {
+        if (state.stock.length === 0) {
+          showToast('書き出すストックデータがありません');
+          return;
+        }
+        const payload = {
+          app: 'katakana-worksheet-generator',
+          exportedAt: new Date().toISOString(),
+          count: state.stock.length,
+          words: state.stock
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `katakana_stock_${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('ストックデータをJSONファイルとして書き出しました');
+      }
+
+      function handleImportFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const content = String(e.target.result || '');
+            let words = [];
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(content);
+              if (Array.isArray(parsed)) {
+                words = parsed;
+              } else if (parsed && Array.isArray(parsed.words)) {
+                words = parsed.words;
+              }
+            } else {
+              words = content.split(/[\n\r、,，\t]+/);
+            }
+
+            const added = addWordsToStock(words);
+            if (added > 0) {
+              showToast(`ファイルから${added}語を読み込み、ストックに追加しました`);
+            } else {
+              showToast('新しく追加された単語はありませんでした（重複または上限）');
+            }
+          } catch (err) {
+            console.error('Import error:', err);
+            showToast('ファイルの読み込みに失敗しました。形式を確認してください');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      /* ======================================================================
+         7. ストックからの自動入力（ランダム10問・選択モーダル）
+         ====================================================================== */
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function pickRandom10FromStock() {
+        if (state.stock.length === 0) {
+          showToast('ストックに単語が登録されていません');
+          return false;
+        }
+
+        // 4文字以下と5文字以上に分類してそれぞれシャッフル
+        const shortWords = shuffleArray(state.stock.filter((w) => getCharLength(w) <= 4));
+        const longWords = shuffleArray(state.stock.filter((w) => getCharLength(w) >= 5));
+
+        // 5文字以上の言葉は最大2つまでに制限
+        const MAX_LONG_WORDS = 2;
+        const pickedLong = longWords.slice(0, MAX_LONG_WORDS);
+        const pickedShort = shortWords.slice(0, QUESTION_COUNT - pickedLong.length);
+
+        // 選んだ単語を結合し、出題順（①〜⑩）が偏らないよう再度シャッフル
+        const selected = shuffleArray([...pickedLong, ...pickedShort]);
+
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          state.questions[i] = selected[i] || '';
+        }
+        saveQuestionsToStorage();
+        renderQuestionInputs();
+        showToast(`ストックからランダムに${selected.length}問をセットしました`);
+        return true;
+      }
+
+      function openSelectStockModal() {
+        if (state.stock.length === 0) {
+          showToast('ストックに単語が登録されていません');
+          return;
+        }
+        state.selectedForModal.clear();
+        // 現在問題にセットされている単語がストックにあれば初期選択状態にする
+        state.questions.forEach((q) => {
+          const norm = convertToHiraganaPrompt(q);
+          if (norm && state.stock.includes(norm) && state.selectedForModal.size < QUESTION_COUNT) {
+            state.selectedForModal.add(norm);
+          }
+        });
+
+        renderSelectModalGrid();
+        document.getElementById('modal-select').classList.add('open');
+      }
+
+      function renderSelectModalGrid() {
+        const grid = document.getElementById('select-stock-grid');
+        const counter = document.getElementById('select-counter');
+        counter.textContent = `選択中：${state.selectedForModal.size} / ${QUESTION_COUNT}単語`;
+        grid.innerHTML = '';
+
+        state.stock.forEach((word) => {
+          const isChecked = state.selectedForModal.has(word);
+          const label = document.createElement('label');
+          label.className = 'select-item' + (isChecked ? ' checked' : '');
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = isChecked;
+
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              if (state.selectedForModal.size >= QUESTION_COUNT) {
+                checkbox.checked = false;
+                showToast(`選択できるのは最大${QUESTION_COUNT}単語までです`);
+                return;
+              }
+              state.selectedForModal.add(word);
+              label.classList.add('checked');
+            } else {
+              state.selectedForModal.delete(word);
+              label.classList.remove('checked');
+            }
+            counter.textContent = `選択中：${state.selectedForModal.size} / ${QUESTION_COUNT}単語`;
+          });
+
+          const span = document.createElement('span');
+          span.textContent = word;
+
+          label.appendChild(checkbox);
+          label.appendChild(span);
+          grid.appendChild(label);
+        });
+      }
+
+      function applySelectedStockToQuestions() {
+        const selectedArr = Array.from(state.selectedForModal);
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          state.questions[i] = selectedArr[i] || '';
+        }
+        saveQuestionsToStorage();
+        renderQuestionInputs();
+        document.getElementById('modal-select').classList.remove('open');
+        showToast(`選択した${selectedArr.length}問を問題フォームにセットしました`);
+      }
+
+      /* ======================================================================
+         8. プリントレイアウト生成エンジン（A4横向き・縦書き・20mm固定マス自動段組み）
+         ====================================================================== */
+      function createQuestionBlockElement(index, promptText) {
+        const colDiv = document.createElement('div');
+        colDiv.className = 'sheet-col';
+
+        // 問題番号（①〜⑩）
+        const numDiv = document.createElement('div');
+        numDiv.className = 'sheet-q-num';
+        numDiv.textContent = CIRCLED_NUMBERS[index];
+
+        // 縦書きコンテンツ領域（右：お題のひらがな、左：20mm書き取りマス目）
+        const mainDiv = document.createElement('div');
+        mainDiv.className = 'sheet-col-main';
+
+        const promptDiv = document.createElement('div');
+        promptDiv.className = 'sheet-prompt';
+        promptDiv.textContent = promptText || '　　　';
+
+        const charLen = Math.max(1, getCharLength(promptText));
+        const gridDiv = document.createElement('div');
+        gridDiv.className = 'katakana-grid';
+
+        for (let c = 0; c < charLen; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'katakana-cell';
+          gridDiv.appendChild(cell);
+        }
+
+        mainDiv.appendChild(promptDiv);
+        mainDiv.appendChild(gridDiv);
+
+        colDiv.appendChild(numDiv);
+        colDiv.appendChild(mainDiv);
+        return colDiv;
+      }
+
+      function buildAndOptimizeWorksheet() {
+        const titleDisplay = document.getElementById('sheet-title-display');
+        const sheetBody = document.getElementById('sheet-body');
+        const statusEl = document.getElementById('print-layout-status');
+
+        const titleText = (state.sheetTitle || '').trim() || 'カタカナのれんしゅう';
+        titleDisplay.textContent = titleText;
+
+        const items = state.questions.map((q, idx) => {
+          const prompt = convertToHiraganaPrompt(q);
+          return {
+            index: idx,
+            prompt,
+            len: getCharLength(prompt)
+          };
+        });
+
+        sheetBody.innerHTML = '';
+
+        // 20mm固定マス基準：4文字以下は上下2段（高さ89mm ≤ 95mm）、5文字以上は1列1問（上揃え）
+        const MAX_DOUBLE_ROW_CHARS = 4;
+        let i = 0;
+        let singleColCount = 0;
+        let doubleColCount = 0;
+
+        while (i < items.length) {
+          const current = items[i];
+          const next = i + 1 < items.length ? items[i + 1] : null;
+
+          const canPair =
+            current.len <= MAX_DOUBLE_ROW_CHARS &&
+            next !== null &&
+            next.len <= MAX_DOUBLE_ROW_CHARS;
+
+          const colGroup = document.createElement('div');
+
+          if (canPair) {
+            colGroup.className = 'sheet-column-group double-item';
+            colGroup.appendChild(createQuestionBlockElement(current.index, current.prompt));
+            colGroup.appendChild(createQuestionBlockElement(next.index, next.prompt));
+            i += 2;
+            doubleColCount++;
+          } else {
+            colGroup.className = 'sheet-column-group single-item';
+            colGroup.appendChild(createQuestionBlockElement(current.index, current.prompt));
+            i += 1;
+            singleColCount++;
+          }
+
+          sheetBody.appendChild(colGroup);
+        }
+
+        if (statusEl) {
+          statusEl.textContent = `A4横向き・縦書き（20mm固定マス／2段列:${doubleColCount}・1段列:${singleColCount}）`;
+        }
+      }
+
+      /* ======================================================================
+         9. 画面遷移・タブ切り替え制御
+         ====================================================================== */
+      function switchMenuTab(tabName) {
+        const qBtn = document.getElementById('tab-btn-questions');
+        const sBtn = document.getElementById('tab-btn-stock');
+        const qPanel = document.getElementById('tab-panel-questions');
+        const sPanel = document.getElementById('tab-panel-stock');
+
+        if (tabName === 'stock') {
+          qBtn.classList.remove('active');
+          qBtn.setAttribute('aria-selected', 'false');
+          sBtn.classList.add('active');
+          sBtn.setAttribute('aria-selected', 'true');
+          qPanel.classList.remove('active');
+          sPanel.classList.add('active');
+        } else {
+          sBtn.classList.remove('active');
+          sBtn.setAttribute('aria-selected', 'false');
+          qBtn.classList.add('active');
+          qBtn.setAttribute('aria-selected', 'true');
+          sPanel.classList.remove('active');
+          qPanel.classList.add('active');
+        }
+      }
+
+      function switchScreen(target) {
+        const menuScreen = document.getElementById('screen-menu');
+        const printScreen = document.getElementById('screen-print');
+
+        if (target === 'print') {
+          buildAndOptimizeWorksheet();
+          menuScreen.classList.remove('active');
+          printScreen.classList.add('active');
+          window.scrollTo(0, 0);
+        } else {
+          printScreen.classList.remove('active');
+          menuScreen.classList.add('active');
+          window.scrollTo(0, 0);
+        }
+      }
+
+      /* ======================================================================
+         10. イベントリスナー登録・起動初期化
+         ====================================================================== */
+      function initApp() {
+        loadFromStorage();
+        renderQuestionInputs();
+        renderExcelSheet();
+        renderStockList();
+
+        // タブ切り替え
+        document.getElementById('tab-btn-questions').addEventListener('click', () => switchMenuTab('questions'));
+        document.getElementById('tab-btn-stock').addEventListener('click', () => switchMenuTab('stock'));
+
+        // プリントタイトル変更
+        document.getElementById('input-sheet-title').addEventListener('input', (e) => {
+          state.sheetTitle = e.target.value;
+          saveQuestionsToStorage();
+        });
+
+        // ランダム10問作成
+        document.getElementById('btn-random-10').addEventListener('click', () => {
+          pickRandom10FromStock();
+        });
+
+        // ストックから選択モーダルを開く
+        document.getElementById('btn-open-select-modal').addEventListener('click', () => {
+          openSelectStockModal();
+        });
+
+        // 問題入力をクリア
+        document.getElementById('btn-clear-questions').addEventListener('click', () => {
+          showConfirmModal(
+            '入力内容のクリア',
+            '①〜⑩に入力されている問題をすべて消去しますか？',
+            () => {
+              state.questions = Array(QUESTION_COUNT).fill('');
+              saveQuestionsToStorage();
+              renderQuestionInputs();
+              showToast('問題入力をすべてクリアしました');
+            }
+          );
+        });
+
+        // プリント作成ボタン（メニュー画面下部＆ヘッダー）
+        document.getElementById('btn-create-print').addEventListener('click', () => {
+          switchScreen('print');
+        });
+        document.getElementById('btn-top-to-print').addEventListener('click', () => {
+          switchScreen('print');
+        });
+
+        // エクセル風シート操作 & ストック一括登録
+        document.getElementById('btn-excel-add-rows').addEventListener('click', () => {
+          for (let i = 0; i < 5; i++) state.excelRows.push('');
+          renderExcelSheet();
+        });
+        document.getElementById('btn-excel-clear').addEventListener('click', () => {
+          state.excelRows = Array(INITIAL_EXCEL_ROWS).fill('');
+          renderExcelSheet();
+        });
+        document.getElementById('btn-add-stock').addEventListener('click', () => {
+          handleBulkAddStock();
+        });
+
+        // ストック一覧ページネーション
+        document.getElementById('btn-stock-prev-page').addEventListener('click', () => {
+          if (state.stockPage > 1) {
+            state.stockPage--;
+            renderStockList();
+          }
+        });
+        document.getElementById('btn-stock-next-page').addEventListener('click', () => {
+          const totalPages = Math.max(1, Math.ceil(state.stock.length / WORDS_PER_PAGE));
+          if (state.stockPage < totalPages) {
+            state.stockPage++;
+            renderStockList();
+          }
+        });
+
+        // ストック全消去
+        document.getElementById('btn-clear-all-stock').addEventListener('click', () => {
+          if (state.stock.length === 0) {
+            showToast('消去するストックがありません');
+            return;
+          }
+          showConfirmModal(
+            'ストックの全消去',
+            `登録されている${state.stock.length}語の単語ストックをすべて削除しますか？この操作は元に戻せません。`,
+            () => {
+              state.stock = [];
+              state.stockPage = 1;
+              saveStockToStorage();
+              renderStockList();
+              showToast('単語ストックをすべて消去しました');
+            }
+          );
+        });
+
+        // バックアップ書き出し・読み込み
+        document.getElementById('btn-export-stock').addEventListener('click', () => {
+          exportStockToJson();
+        });
+        document.getElementById('btn-import-stock').addEventListener('click', () => {
+          document.getElementById('file-import-input').click();
+        });
+        document.getElementById('file-import-input').addEventListener('change', handleImportFile);
+
+        // プリント画面操作ボタン
+        document.getElementById('btn-back-to-menu').addEventListener('click', () => {
+          switchScreen('menu');
+        });
+        document.getElementById('btn-shuffle-on-print').addEventListener('click', () => {
+          if (pickRandom10FromStock()) {
+            buildAndOptimizeWorksheet();
+          }
+        });
+        document.getElementById('btn-execute-print').addEventListener('click', () => {
+          window.print();
+        });
+
+        // ストック選択モーダル内のボタン
+        document.getElementById('btn-close-select-modal').addEventListener('click', () => {
+          document.getElementById('modal-select').classList.remove('open');
+        });
+        document.getElementById('btn-cancel-select').addEventListener('click', () => {
+          document.getElementById('modal-select').classList.remove('open');
+        });
+        document.getElementById('btn-uncheck-all').addEventListener('click', () => {
+          state.selectedForModal.clear();
+          renderSelectModalGrid();
+        });
+        document.getElementById('btn-apply-select').addEventListener('click', () => {
+          applySelectedStockToQuestions();
+        });
+
+        // 確認モーダル内のボタン
+        document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+          closeConfirmModal();
+        });
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          closeConfirmModal();
+          if (typeof cb === 'function') cb();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
